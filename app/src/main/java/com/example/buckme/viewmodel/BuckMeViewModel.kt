@@ -34,6 +34,7 @@ data class HomeScreenUiState(
 data class TransactionScreenUiState(
     val selectedFilter: String = "ALL", // "ALL", "INCOME", "EXPENSE"
     val transactions: List<TransactionEntity> = emptyList(),
+    val allTransactions: List<TransactionEntity> = emptyList(),
     val totalIncomeInCents: Long = 0L,
     val totalExpenseInCents: Long = 0L,
     val currentBalanceInCents: Long = 10000L,
@@ -105,18 +106,21 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
         transactionUiState = combine(
             _selectedFilter,
             filteredTransactionsFlow,
+            repository.allTransactions,
             repository.totalIncomeInCents,
-            repository.totalExpenseInCents,
-            repository.currentBalanceInCents
-        ) { filter, txList, income, expense, balance ->
+            repository.totalExpenseInCents
+        ) { filter, txList, allTx, income, expense ->
             TransactionScreenUiState(
                 selectedFilter = filter,
                 transactions = txList,
+                allTransactions = allTx,
                 totalIncomeInCents = income,
                 totalExpenseInCents = expense,
-                currentBalanceInCents = balance,
+                currentBalanceInCents = 0L,
                 isLoading = false
             )
+        }.combine(repository.currentBalanceInCents) { uiState, balance ->
+            uiState.copy(currentBalanceInCents = balance)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

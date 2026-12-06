@@ -1,7 +1,6 @@
 package com.example.buckme.ui.transaction
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +51,6 @@ import com.example.buckme.data.entity.TransactionEntity
 import com.example.buckme.ui.theme.CardBackground
 import com.example.buckme.ui.theme.ExpenseRed
 import com.example.buckme.ui.theme.IncomeGreen
-import com.example.buckme.ui.theme.LightPurple
 import com.example.buckme.ui.theme.PageBackground
 import com.example.buckme.ui.theme.PrimaryPurple
 import com.example.buckme.ui.theme.TextPrimary
@@ -99,122 +96,129 @@ fun TransactionScreen(
         },
         containerColor = PageBackground
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 16.dp)
         ) {
-            // Header Summary Stats
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBackground),
-                shape = RoundedCornerShape(20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Row(
+            // 1. Header Summary Stats
+            item {
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardBackground),
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("当前余额", fontSize = 12.sp, color = TextSecondary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = AmountFormatter.formatCentsToCurrency(uiState.currentBalanceInCents),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryPurple
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("总收入", fontSize = 12.sp, color = TextSecondary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = AmountFormatter.formatCentsToCurrency(uiState.totalIncomeInCents),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = IncomeGreen
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("总支出", fontSize = 12.sp, color = TextSecondary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = AmountFormatter.formatCentsToCurrency(uiState.totalExpenseInCents),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ExpenseRed
-                        )
-                    }
-                }
-            }
-
-            // Filter Tabs
-            PrimaryTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = PageBackground,
-                contentColor = PrimaryPurple,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                filterTabs.forEachIndexed { index, (key, label) ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { onFilterSelected(key) },
-                        text = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("当前余额", fontSize = 12.sp, color = TextSecondary)
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = label,
-                                fontSize = 14.sp,
-                                fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal
+                                text = AmountFormatter.formatCentsToCurrency(uiState.currentBalanceInCents),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryPurple
                             )
                         }
-                    )
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("总收入", fontSize = 12.sp, color = TextSecondary)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = AmountFormatter.formatCentsToCurrency(uiState.totalIncomeInCents),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = IncomeGreen
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("总支出", fontSize = 12.sp, color = TextSecondary)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = AmountFormatter.formatCentsToCurrency(uiState.totalExpenseInCents),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ExpenseRed
+                            )
+                        }
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Transaction List or Empty State
-            if (uiState.transactions.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
+            // 2. Filter Tabs
+            item {
+                PrimaryTabRow(
+                    selectedTabIndex = selectedTabIndex,
+                    containerColor = PageBackground,
+                    contentColor = PrimaryPurple,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
-                            contentDescription = "暂无交易",
-                            tint = TextSecondary.copy(alpha = 0.5f),
-                            modifier = Modifier.size(64.dp)
+                    filterTabs.forEachIndexed { index, (key, label) ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { onFilterSelected(key) },
+                            text = {
+                                Text(
+                                    text = label,
+                                    fontSize = 14.sp,
+                                    fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "暂无相关交易记录",
-                            fontSize = 16.sp,
-                            color = TextSecondary,
-                            fontWeight = FontWeight.Medium
-                        )
+                    }
+                }
+            }
+
+            // 3. Expense Category Pie Chart Card
+            item {
+                ExpensePieChartCard(
+                    transactions = uiState.transactions,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            // 4. Transaction List Items or Empty State
+            if (uiState.transactions.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                                contentDescription = "暂无交易",
+                                tint = TextSecondary.copy(alpha = 0.5f),
+                                modifier = Modifier.size(56.dp)
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "暂无相关交易记录",
+                                fontSize = 15.sp,
+                                color = TextSecondary,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    )
-                ) {
-                    items(
-                        items = uiState.transactions,
-                        key = { it.id }
-                    ) { item ->
+                items(
+                    items = uiState.transactions,
+                    key = { it.id }
+                ) { item ->
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         TransactionItemRow(
                             transaction = item,
                             onDeleteClick = { transactionToDelete = item }
