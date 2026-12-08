@@ -32,7 +32,6 @@ import com.example.buckme.ui.splash.SplashVideoScreen
 import com.example.buckme.ui.theme.CardBackground
 import com.example.buckme.ui.theme.LightPurple
 import com.example.buckme.ui.theme.PrimaryPurple
-import com.example.buckme.ui.theme.TextPrimary
 import com.example.buckme.ui.theme.TextSecondary
 import com.example.buckme.ui.transaction.TransactionScreen
 import com.example.buckme.viewmodel.BuckMeViewModel
@@ -56,6 +55,7 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
     ) {
         composable("splash") {
             SplashVideoScreen(
+                playSplashVideo = homeUiState.playSplashVideo,
                 onSplashFinished = {
                     navController.navigate("main") {
                         popUpTo("splash") { inclusive = true }
@@ -113,7 +113,6 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
                             uiState = homeUiState,
                             onNavigateToExpense = { navController.navigate("expense") },
                             onNavigateToIncome = { navController.navigate("income") },
-                            onNavigateToTransactions = { selectedTab = 1 },
                             onNavigateToGoal = { navController.navigate("goal") }
                         )
 
@@ -128,6 +127,9 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
                             uiState = homeUiState,
                             onUpdateOpeningBalance = { cents ->
                                 viewModel.updateOpeningBalance(cents) {}
+                            },
+                            onTogglePlayVideo = { enabled ->
+                                viewModel.updateSplashVideoPreference(enabled)
                             },
                             onNavigateToGoal = { navController.navigate("goal") }
                         )

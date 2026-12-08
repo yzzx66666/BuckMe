@@ -24,9 +24,22 @@ import com.example.buckme.ui.theme.PageBackground
 
 @Composable
 fun SplashVideoScreen(
+    playSplashVideo: Boolean = true,
     onSplashFinished: () -> Unit
 ) {
     val context = LocalContext.current
+
+    if (!playSplashVideo) {
+        LaunchedEffect(Unit) {
+            onSplashFinished()
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PageBackground)
+        )
+        return
+    }
 
     val rawId = remember(context) {
         try {

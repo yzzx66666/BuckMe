@@ -39,7 +39,7 @@ import com.example.buckme.ui.theme.TextSecondary
 import com.example.buckme.utils.AmountFormatter
 import java.util.Locale
 
-data class CategoryExpenseStat(
+data class CategoryStat(
     val category: String,
     val totalCents: Long,
     val percentage: Float,
@@ -47,7 +47,7 @@ data class CategoryExpenseStat(
 )
 
 object CategoryColorPalette {
-    private val categoryColorMap = mapOf(
+    private val expenseColorMap = mapOf(
         "餐饮" to Color(0xFFF04444), // Coral Red
         "交通" to Color(0xFF3B82F6), // Blue
         "购物" to Color(0xFFF59E0B), // Amber/Orange
@@ -58,28 +58,39 @@ object CategoryColorPalette {
         "其他" to Color(0xFF6B7280)  // Gray
     )
 
+    private val incomeColorMap = mapOf(
+        "工资" to Color(0xFF27AE60), // Emerald Green
+        "奖金" to Color(0xFFF1C40F), // Gold / Yellow
+        "零花钱" to Color(0xFF2980B9), // Royal Blue
+        "兼职" to Color(0xFF8E44AD), // Dark Purple
+        "其他" to Color(0xFF16A085)  // Green Teal
+    )
+
     private val fallbackColors = listOf(
         Color(0xFF6A3DF5), Color(0xFFE11D48), Color(0xFF0284C7),
         Color(0xFFD97706), Color(0xFF059669), Color(0xFF7C3AED)
     )
 
-    fun getColorForCategory(category: String, index: Int = 0): Color {
-        return categoryColorMap[category] ?: fallbackColors[index % fallbackColors.size]
+    fun getColorForCategory(category: String, isIncome: Boolean, index: Int = 0): Color {
+        val map = if (isIncome) incomeColorMap else expenseColorMap
+        return map[category] ?: fallbackColors[index % fallbackColors.size]
     }
 }
 
 @Composable
-fun ExpensePieChartCard(
+fun CategoryPieChartCard(
     transactions: List<TransactionEntity>,
+    isIncome: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val expenseTransactions = transactions.filter { it.transactionType == "EXPENSE" }
-    val totalExpenseCents = expenseTransactions.sumOf { it.amountInCents }
+    val targetType = if (isIncome) "INCOME" else "EXPENSE"
+    val filteredTransactions = transactions.filter { it.transactionType == targetType }
+    val totalCents = filteredTransactions.sumOf { it.amountInCents }
 
-    val categoryStats = if (totalExpenseCents <= 0L) {
+    val categoryStats = if (totalCents <= 0L) {
         emptyList()
     } else {
-        expenseTransactions
+        filteredTransactions
             .groupBy { it.category }
             .mapValues { (_, txList) -> txList.sumOf { it.amountInCents } }
             .entries
@@ -87,9 +98,9 @@ fun ExpensePieChartCard(
             .mapIndexed { index, entry ->
                 val category = entry.key
                 val cents = entry.value
-                val pct = (cents.toDouble() / totalExpenseCents.toDouble() * 100.0).toFloat()
-                val color = CategoryColorPalette.getColorForCategory(category, index)
-                CategoryExpenseStat(
+                val pct = (cents.toDouble() / totalCents.toDouble() * 100.0).toFloat()
+                val color = CategoryColorPalette.getColorForCategory(category, isIncome, index)
+                CategoryStat(
                     category = category,
                     totalCents = cents,
                     percentage = pct,
@@ -97,6 +108,9 @@ fun ExpensePieChartCard(
                 )
             }
     }
+
+    val titleText = if (isIncome) "收入类别占比" else "支出类别占比"
+    val totalLabel = if (isIncome) "总收入" else "总支出"
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -110,7 +124,7 @@ fun ExpensePieChartCard(
                 .padding(16.dp)
         ) {
             Text(
-                text = "支出类别占比",
+                text = titleText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -128,7 +142,7 @@ fun ExpensePieChartCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "暂无支出明细，记一笔支出即可生成分类占比图",
+                        text = if (isIncome) "暂无收入明细，记一笔收入即可生成分类占比图" else "暂无支出明细，记一笔支出即可生成分类占比图",
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
@@ -170,12 +184,12 @@ fun ExpensePieChartCard(
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "总支出",
+                                text = totalLabel,
                                 fontSize = 10.sp,
                                 color = TextSecondary
                             )
                             Text(
-                                text = AmountFormatter.formatCentsToCurrency(totalExpenseCents),
+                                text = AmountFormatter.formatCentsToCurrency(totalCents),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary

@@ -21,6 +21,7 @@ data class HomeScreenUiState(
     val accountName: String = "活期账户",
     val currencyCode: String = "$",
     val balanceInCents: Long = 10000L,
+    val openingBalanceInCents: Long = 10000L,
     val goalName: String = "家庭储蓄",
     val targetAmountInCents: Long = 500000L,
     val savedAmountInCents: Long = 0L,
@@ -28,6 +29,7 @@ data class HomeScreenUiState(
     val surplusAmountInCents: Long = 0L,
     val progressPercentage: Float = 0f,
     val mascotStage: MascotStage = MascotStage.POOR,
+    val playSplashVideo: Boolean = true,
     val isLoading: Boolean = false
 )
 
@@ -84,6 +86,7 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
                 accountName = settings.accountName,
                 currencyCode = settings.currencyCode,
                 balanceInCents = balanceCents,
+                openingBalanceInCents = settings.openingBalanceInCents,
                 goalName = goal.goalName,
                 targetAmountInCents = goal.targetAmountInCents,
                 savedAmountInCents = savedCents,
@@ -91,6 +94,7 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
                 surplusAmountInCents = surplus,
                 progressPercentage = progress,
                 mascotStage = stage,
+                playSplashVideo = settings.playSplashVideo,
                 isLoading = false
             )
         }.stateIn(
@@ -196,6 +200,12 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repository.updateOpeningBalance(newOpeningBalanceCents)
             onSuccess()
+        }
+    }
+
+    fun updateSplashVideoPreference(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.updateSplashVideoPreference(enabled)
         }
     }
 }

@@ -64,7 +64,6 @@ fun HomeScreen(
     uiState: HomeScreenUiState,
     onNavigateToExpense: () -> Unit,
     onNavigateToIncome: () -> Unit,
-    onNavigateToTransactions: () -> Unit,
     onNavigateToGoal: () -> Unit
 ) {
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -154,7 +153,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "点击进行 记支出 / 元交自己 / 交易历史",
+                        text = "点击进行 记支出 / 元交自己",
                         color = LightPurple.copy(alpha = 0.8f),
                         fontSize = 12.sp
                     )
@@ -301,8 +300,7 @@ fun HomeScreen(
             sheetState = sheetState,
             onDismissRequest = { showBottomSheet = false },
             onNavigateToExpense = onNavigateToExpense,
-            onNavigateToIncome = onNavigateToIncome,
-            onNavigateToTransactions = onNavigateToTransactions
+            onNavigateToIncome = onNavigateToIncome
         )
     }
 }

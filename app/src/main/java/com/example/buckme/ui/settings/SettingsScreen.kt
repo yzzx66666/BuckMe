@@ -20,7 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -30,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,6 +65,7 @@ import com.example.buckme.viewmodel.HomeScreenUiState
 fun SettingsScreen(
     uiState: HomeScreenUiState,
     onUpdateOpeningBalance: (newOpeningBalanceCents: Long) -> Unit,
+    onTogglePlayVideo: (Boolean) -> Unit,
     onNavigateToGoal: () -> Unit
 ) {
     val context = LocalContext.current
@@ -115,7 +118,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Buckme 趣享记账",
+                        text = "Buckme",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary
@@ -139,6 +142,47 @@ fun SettingsScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    // Video Splash Toggle Option
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Movie,
+                            contentDescription = "播放启动视频",
+                            tint = PrimaryPurple,
+                            modifier = Modifier.size(24.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "播放启动宣传视频",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (uiState.playSplashVideo) "已开启（每次启动自动播放视频）" else "已关闭（打开应用直接进入主界面）",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+
+                        Switch(
+                            checked = uiState.playSplashVideo,
+                            onCheckedChange = { onTogglePlayVideo(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = CardBackground,
+                                checkedTrackColor = PrimaryPurple
+                            )
+                        )
+                    }
+
                     SettingOptionItem(
                         icon = Icons.Default.AccountBalance,
                         title = "修改账户初始余额",
@@ -154,15 +198,6 @@ fun SettingsScreen(
                         title = "储蓄目标设置",
                         subtitle = "目标: " + uiState.goalName + " (" + AmountFormatter.formatCentsToCurrency(uiState.targetAmountInCents) + ")",
                         onClick = onNavigateToGoal
-                    )
-
-                    SettingOptionItem(
-                        icon = Icons.Default.Info,
-                        title = "关于 Buckme & 本地数据",
-                        subtitle = "所有交易数据均已通过 Room 数据库离线存储于本地",
-                        onClick = {
-                            Toast.makeText(context, "Buckme: 趣味个人记账与动态小人储蓄管理", Toast.LENGTH_LONG).show()
-                        }
                     )
                 }
             }

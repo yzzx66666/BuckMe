@@ -75,4 +75,11 @@ class BuckMeRepository(private val dao: BuckMeDao) {
             current.copy(openingBalanceInCents = newOpeningBalanceCents)
         )
     }
+
+    suspend fun updateSplashVideoPreference(enabled: Boolean) {
+        val current = dao.getAccountSettingsSync() ?: AccountSettingsEntity()
+        dao.insertOrUpdateAccountSettings(
+            current.copy(playSplashVideo = enabled)
+        )
+    }
 }

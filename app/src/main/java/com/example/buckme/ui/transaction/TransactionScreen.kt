@@ -179,12 +179,30 @@ fun TransactionScreen(
                 }
             }
 
-            // 3. Expense Category Pie Chart Card
+            // 3. Category Charts / Trend Line Chart Card
             item {
-                ExpensePieChartCard(
-                    transactions = uiState.transactions,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+                when (uiState.selectedFilter) {
+                    "ALL" -> {
+                        TrendLineChartCard(
+                            transactions = uiState.allTransactions,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
+                    "INCOME" -> {
+                        CategoryPieChartCard(
+                            transactions = uiState.transactions,
+                            isIncome = true,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
+                    "EXPENSE" -> {
+                        CategoryPieChartCard(
+                            transactions = uiState.transactions,
+                            isIncome = false,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
 
             // 4. Transaction List Items or Empty State

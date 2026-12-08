@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
         SavingsGoalEntity::class,
         AccountSettingsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class BuckMeDatabase : RoomDatabase() {
@@ -37,6 +37,7 @@ abstract class BuckMeDatabase : RoomDatabase() {
                     BuckMeDatabase::class.java,
                     "buckme_database"
                 )
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(DatabaseCallback(context.applicationContext))
                 .build()
                 INSTANCE = instance
@@ -63,7 +64,8 @@ abstract class BuckMeDatabase : RoomDatabase() {
                             id = 1,
                             accountName = "活期账户",
                             openingBalanceInCents = 10000L, // $100.00
-                            currencyCode = "$"
+                            currencyCode = "$",
+                            playSplashVideo = true
                         )
                     )
                 }

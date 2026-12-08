@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AddCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,8 +42,7 @@ fun AccountActionBottomSheet(
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
     onNavigateToExpense: () -> Unit,
-    onNavigateToIncome: () -> Unit,
-    onNavigateToTransactions: () -> Unit
+    onNavigateToIncome: () -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -84,18 +82,6 @@ fun AccountActionBottomSheet(
                 onClick = {
                     onDismissRequest()
                     onNavigateToIncome()
-                }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            ActionMenuItem(
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                title = "查看交易",
-                subtitle = "浏览与筛选历史收支明细",
-                onClick = {
-                    onDismissRequest()
-                    onNavigateToTransactions()
                 }
             )
 
