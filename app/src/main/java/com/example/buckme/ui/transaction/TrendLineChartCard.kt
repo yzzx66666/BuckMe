@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import com.example.buckme.data.entity.TransactionEntity
 import com.example.buckme.ui.theme.CardBackground
 import com.example.buckme.ui.theme.DarkPurple
+import com.example.buckme.ui.theme.ExpenseRed
+import com.example.buckme.ui.theme.IncomeGreen
 import com.example.buckme.ui.theme.LightPurple
 import com.example.buckme.ui.theme.PrimaryPurple
 import com.example.buckme.ui.theme.TextPrimary
@@ -57,7 +59,8 @@ import kotlin.math.abs
 
 data class ChartPointData(
     val label: String,
-    val netCents: Long
+    val netCents: Long,
+    val transactions: List<TransactionEntity>
 )
 
 enum class TimeScale(val title: String) {
@@ -143,34 +146,95 @@ fun TrendLineChartCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Summary & Average metrics or Tapped Point Tooltip
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (selectedPointIndex != null && selectedPointIndex!! in chartPoints.indices) {
-                    val pt = chartPoints[selectedPointIndex!!]
+            // Summary & Average metrics or Tapped Point Tooltip with Top 3 Transactions
+            if (selectedPointIndex != null && selectedPointIndex!! in chartPoints.indices) {
+                val pt = chartPoints[selectedPointIndex!!]
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = LightPurple.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
                     Column(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(PrimaryPurple.copy(alpha = 0.1f))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .fillMaxWidth()
+                            .padding(12.dp)
                     ) {
-                        Text(
-                            text = "日期/节点: ${pt.label}",
-                            fontSize = 11.sp,
-                            color = PrimaryPurple,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "该点净结余: ${AmountFormatter.formatCentsToCurrency(pt.netCents)}",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "最大3笔交易 (${pt.label})",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryPurple
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "净结余: ${AmountFormatter.formatCentsToCurrency(pt.netCents)}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "×",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextSecondary,
+                                    modifier = Modifier
+                                        .clickable { selectedPointIndex = null }
+                                        .padding(4.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val topTxs = pt.transactions.sortedByDescending { abs(it.amountInCents) }.take(3)
+                        if (topTxs.isEmpty()) {
+                            Text(
+                                text = "该时间段无交易记录",
+                                fontSize = 12.sp,
+                                color = TextSecondary,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            )
+                        } else {
+                            topTxs.forEach { tx ->
+                                val isIncome = tx.transactionType == "INCOME"
+                                val prefix = if (isIncome) "+" else "-"
+                                val color = if (isIncome) IncomeGreen else ExpenseRed
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 3.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${tx.category}${if (tx.description.isNotEmpty()) " (${tx.description})" else ""}",
+                                        fontSize = 12.sp,
+                                        color = TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = prefix + AmountFormatter.formatCentsToCurrency(tx.amountInCents),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = color
+                                    )
+                                }
+                            }
+                        }
                     }
-                } else {
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column {
                         Text(
                             text = "总结余: " + AmountFormatter.formatCentsToCurrency(totalNetCents),
@@ -185,17 +249,6 @@ fun TrendLineChartCard(
                             color = TextSecondary
                         )
                     }
-                }
-
-                if (selectedPointIndex != null) {
-                    Text(
-                        text = "点击取消选中",
-                        fontSize = 11.sp,
-                        color = PrimaryPurple,
-                        modifier = Modifier
-                            .clickable { selectedPointIndex = null }
-                            .padding(4.dp)
-                    )
                 }
             }
 
@@ -217,7 +270,6 @@ fun TrendLineChartCard(
                             if (chartPoints.isEmpty()) return@detectTapGestures
                             val width = size.width
                             val stepX = if (chartPoints.size > 1) width / (chartPoints.size - 1) else width / 2
-                            // Find closest point by X coordinate
                             var closestIndex = 0
                             var minDst = Float.MAX_VALUE
                             chartPoints.forEachIndexed { index, _ ->
@@ -361,7 +413,7 @@ private fun calculateTrendData(
                 val expense = dayTxs.filter { it.transactionType == "EXPENSE" }.sumOf { it.amountInCents }
                 val net = income - expense
 
-                result.add(ChartPointData(label, net))
+                result.add(ChartPointData(label, net, dayTxs))
             }
             result
         }
@@ -386,7 +438,7 @@ private fun calculateTrendData(
                 val expense = dayTxs.filter { it.transactionType == "EXPENSE" }.sumOf { it.amountInCents }
                 val net = income - expense
 
-                result.add(ChartPointData(label, net))
+                result.add(ChartPointData(label, net, dayTxs))
             }
             result
         }
@@ -409,7 +461,7 @@ private fun calculateTrendData(
                 val expense = monthTxs.filter { it.transactionType == "EXPENSE" }.sumOf { it.amountInCents }
                 val net = income - expense
 
-                result.add(ChartPointData(label, net))
+                result.add(ChartPointData(label, net, monthTxs))
             }
             result
         }
