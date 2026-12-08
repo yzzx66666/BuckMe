@@ -112,8 +112,7 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
                         0 -> HomeScreen(
                             uiState = homeUiState,
                             onNavigateToExpense = { navController.navigate("expense") },
-                            onNavigateToIncome = { navController.navigate("income") },
-                            onNavigateToGoal = { navController.navigate("goal") }
+                            onNavigateToIncome = { navController.navigate("income") }
                         )
 
                         1 -> TransactionScreen(

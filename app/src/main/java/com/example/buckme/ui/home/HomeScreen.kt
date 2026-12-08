@@ -69,8 +69,7 @@ import kotlin.math.roundToInt
 fun HomeScreen(
     uiState: HomeScreenUiState,
     onNavigateToExpense: () -> Unit,
-    onNavigateToIncome: () -> Unit,
-    onNavigateToGoal: () -> Unit
+    onNavigateToIncome: () -> Unit
 ) {
     var showBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
@@ -171,8 +170,7 @@ fun HomeScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .clickable { onNavigateToGoal() },
+                .clip(RoundedCornerShape(24.dp)),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             colors = CardDefaults.cardColors(containerColor = CardBackground)
         ) {
