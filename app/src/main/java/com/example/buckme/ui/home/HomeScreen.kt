@@ -24,9 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AddCard
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.example.buckme.R
 import com.example.buckme.ui.theme.CardBackground
 import com.example.buckme.ui.theme.DarkPurple
+import com.example.buckme.ui.theme.ExpenseRed
+import com.example.buckme.ui.theme.IncomeGreen
 import com.example.buckme.ui.theme.LightPurple
 import com.example.buckme.ui.theme.PageBackground
 import com.example.buckme.ui.theme.PrimaryPurple
@@ -290,6 +296,66 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold,
                         color = PrimaryPurple
                     )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Action Buttons inside Savings Goal Card
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ExpenseRed.copy(alpha = 0.12f))
+                            .clickable { onNavigateToExpense() }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.AccountBalanceWallet,
+                                contentDescription = "记录支出",
+                                tint = ExpenseRed,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "记录支出",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ExpenseRed
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(IncomeGreen.copy(alpha = 0.12f))
+                            .clickable { onNavigateToIncome() }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.AddCard,
+                                contentDescription = "元交自己",
+                                tint = IncomeGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "元交自己",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = IncomeGreen
+                            )
+                        }
+                    }
                 }
             }
         }

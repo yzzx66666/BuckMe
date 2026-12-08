@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -64,19 +65,26 @@ import com.example.buckme.utils.AmountFormatter
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun IncomeScreen(
+    customCategories: List<String> = emptyList(),
+    onAddCustomCategory: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onSaveIncome: (amountCents: Long, category: String, note: String, timestamp: Long) -> Unit
 ) {
     val context = LocalContext.current
 
-    val categories = remember { listOf("工资", "奖金", "零花钱", "兼职", "其他") }
-    var selectedCategory by remember { mutableStateOf(categories[0]) }
+    val defaultCategories = remember { listOf("工资", "奖金", "零花钱", "兼职", "其他") }
+    val allCategories = remember(customCategories) { defaultCategories + customCategories }
+
+    var selectedCategory by remember(allCategories) { mutableStateOf(allCategories.firstOrNull() ?: "工资") }
 
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
 
     var selectedTimestamp by remember { mutableStateOf(System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    var showAddCategoryDialog by remember { mutableStateOf(false) }
+    var newCategoryInput by remember { mutableStateOf("") }
 
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedTimestamp)
 
@@ -181,7 +189,7 @@ fun IncomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        categories.forEach { cat ->
+                        allCategories.forEach { cat ->
                             val isSelected = cat == selectedCategory
                             Box(
                                 modifier = Modifier
@@ -197,6 +205,22 @@ fun IncomeScreen(
                                     color = if (isSelected) Color.White else TextPrimary
                                 )
                             }
+                        }
+
+                        // Add Custom Category Button Chip
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(PrimaryPurple.copy(alpha = 0.15f))
+                                .clickable { showAddCategoryDialog = true }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "+ 自定义标签",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryPurple
+                            )
                         }
                     }
                 }
@@ -274,6 +298,53 @@ fun IncomeScreen(
                     color = Color.White
                 )
             }
+        }
+
+        if (showAddCategoryDialog) {
+            AlertDialog(
+                onDismissRequest = { showAddCategoryDialog = false },
+                title = { Text("新增自定义收入标签", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column {
+                        Text("请输入新的收入类型名称:", fontSize = 14.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = newCategoryInput,
+                            onValueChange = { newCategoryInput = it },
+                            singleLine = true,
+                            placeholder = { Text("例如：理财收益") },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = PrimaryPurple,
+                                unfocusedBorderColor = LightPurple
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val trimmed = newCategoryInput.trim()
+                            if (trimmed.isNotEmpty()) {
+                                onAddCustomCategory(trimmed)
+                                selectedCategory = trimmed
+                                newCategoryInput = ""
+                                showAddCategoryDialog = false
+                                Toast.makeText(context, "自定义标签添加成功！", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "标签名称不能为空", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text("添加", color = PrimaryPurple, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddCategoryDialog = false }) {
+                        Text("取消")
+                    }
+                }
+            )
         }
 
         if (showDatePicker) {

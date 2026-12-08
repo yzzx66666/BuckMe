@@ -4,13 +4,13 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AddCard
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -29,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -51,13 +54,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.buckme.ui.theme.CardBackground
+import com.example.buckme.ui.theme.ExpenseRed
+import com.example.buckme.ui.theme.IncomeGreen
 import com.example.buckme.ui.theme.LightPurple
 import com.example.buckme.ui.theme.PageBackground
 import com.example.buckme.ui.theme.PrimaryPurple
 import com.example.buckme.ui.theme.TextPrimary
 import com.example.buckme.ui.theme.TextSecondary
 import com.example.buckme.utils.AmountFormatter
-import com.example.buckme.utils.MascotUtils
 import com.example.buckme.viewmodel.HomeScreenUiState
 import java.util.Locale
 
@@ -66,6 +70,8 @@ import java.util.Locale
 fun SavingsGoalScreen(
     uiState: HomeScreenUiState,
     onSaveGoal: (goalName: String, targetCents: Long) -> Unit,
+    onNavigateToExpense: () -> Unit,
+    onNavigateToIncome: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -74,6 +80,8 @@ fun SavingsGoalScreen(
     var targetAmountText by remember(uiState.targetAmountInCents) {
         mutableStateOf(AmountFormatter.formatCentsToCurrency(uiState.targetAmountInCents).replace("$", "").replace(",", ""))
     }
+
+    val scrollState = rememberScrollState()
 
     Scaffold(
         topBar = {
@@ -104,8 +112,9 @@ fun SavingsGoalScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Mascot Stage Preview Card
@@ -157,6 +166,40 @@ fun SavingsGoalScreen(
                         fontWeight = FontWeight.Bold,
                         color = TextSecondary
                     )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Two Action Buttons: 记录支出 & 元交自己
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onNavigateToExpense,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ExpenseRed)
+                        ) {
+                            Icon(imageVector = Icons.Default.RemoveCircleOutline, contentDescription = "记录支出", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = "记录支出", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = onNavigateToIncome,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = IncomeGreen)
+                        ) {
+                            Icon(imageVector = Icons.Default.AddCard, contentDescription = "元交自己", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(text = "元交自己", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
                 }
             }
 
@@ -279,6 +322,9 @@ fun SavingsGoalScreen(
                     color = Color.White
                 )
             }
+
+            // Bottom spacer to ensure smooth scroll above keyboard
+            Spacer(modifier = Modifier.height(160.dp))
         }
     }
 }

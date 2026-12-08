@@ -30,6 +30,8 @@ data class HomeScreenUiState(
     val progressPercentage: Float = 0f,
     val mascotStage: MascotStage = MascotStage.POOR,
     val playSplashVideo: Boolean = true,
+    val customIncomeCategories: List<String> = emptyList(),
+    val customExpenseCategories: List<String> = emptyList(),
     val isLoading: Boolean = false
 )
 
@@ -82,6 +84,9 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
                 targetAmountCents = goal.targetAmountInCents
             )
 
+            val customIncome = settings.customIncomeCategories.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val customExpense = settings.customExpenseCategories.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
             HomeScreenUiState(
                 accountName = settings.accountName,
                 currencyCode = settings.currencyCode,
@@ -95,6 +100,8 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
                 progressPercentage = progress,
                 mascotStage = stage,
                 playSplashVideo = settings.playSplashVideo,
+                customIncomeCategories = customIncome,
+                customExpenseCategories = customExpense,
                 isLoading = false
             )
         }.stateIn(
@@ -206,6 +213,12 @@ class BuckMeViewModel(application: Application) : AndroidViewModel(application) 
     fun updateSplashVideoPreference(enabled: Boolean) {
         viewModelScope.launch {
             repository.updateSplashVideoPreference(enabled)
+        }
+    }
+
+    fun addCustomCategory(category: String, isIncome: Boolean) {
+        viewModelScope.launch {
+            repository.addCustomCategory(category, isIncome)
         }
     }
 }

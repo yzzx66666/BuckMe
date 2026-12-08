@@ -82,4 +82,23 @@ class BuckMeRepository(private val dao: BuckMeDao) {
             current.copy(playSplashVideo = enabled)
         )
     }
+
+    suspend fun addCustomCategory(category: String, isIncome: Boolean) {
+        val current = dao.getAccountSettingsSync() ?: AccountSettingsEntity()
+        val trimmed = category.trim()
+        if (trimmed.isEmpty()) return
+        if (isIncome) {
+            val list = current.customIncomeCategories.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (!list.contains(trimmed)) {
+                val newList = (list + trimmed).joinToString(",")
+                dao.insertOrUpdateAccountSettings(current.copy(customIncomeCategories = newList))
+            }
+        } else {
+            val list = current.customExpenseCategories.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (!list.contains(trimmed)) {
+                val newList = (list + trimmed).joinToString(",")
+                dao.insertOrUpdateAccountSettings(current.copy(customExpenseCategories = newList))
+            }
+        }
+    }
 }

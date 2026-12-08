@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,7 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,6 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 data class ChartPointData(
     val label: String,
@@ -72,8 +75,11 @@ fun TrendLineChartCard(
     val scales = TimeScale.entries.toTypedArray()
     val currentScale = scales[selectedScaleIndex]
 
+    var selectedPointIndex by remember { mutableStateOf<Int?>(null) }
+
     // Calculate chart points based on scale
     val chartPoints = remember(transactions, currentScale) {
+        selectedPointIndex = null
         calculateTrendData(transactions, currentScale)
     }
 
@@ -117,7 +123,10 @@ fun TrendLineChartCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) PrimaryPurple else Color.Transparent)
-                                .clickable { selectedScaleIndex = index }
+                                .clickable {
+                                    selectedScaleIndex = index
+                                    selectedPointIndex = null
+                                }
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -134,31 +143,65 @@ fun TrendLineChartCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Summary & Average metrics above chart
+            // Summary & Average metrics or Tapped Point Tooltip
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                if (selectedPointIndex != null && selectedPointIndex!! in chartPoints.indices) {
+                    val pt = chartPoints[selectedPointIndex!!]
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(PrimaryPurple.copy(alpha = 0.1f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "日期/节点: ${pt.label}",
+                            fontSize = 11.sp,
+                            color = PrimaryPurple,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "该点净结余: ${AmountFormatter.formatCentsToCurrency(pt.netCents)}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
+                } else {
+                    Column {
+                        Text(
+                            text = "总结余: " + AmountFormatter.formatCentsToCurrency(totalNetCents),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "平均值: " + AmountFormatter.formatCentsToCurrency(averageNetCents),
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                if (selectedPointIndex != null) {
                     Text(
-                        text = "总结余: " + AmountFormatter.formatCentsToCurrency(totalNetCents),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "平均值: " + AmountFormatter.formatCentsToCurrency(averageNetCents),
-                        fontSize = 12.sp,
-                        color = TextSecondary
+                        text = "点击取消选中",
+                        fontSize = 11.sp,
+                        color = PrimaryPurple,
+                        modifier = Modifier
+                            .clickable { selectedPointIndex = null }
+                            .padding(4.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Line Chart Canvas
+            // Line Chart Canvas with Tap Detection
             val animProgress = remember { Animatable(0f) }
             LaunchedEffect(chartPoints, currentScale) {
                 animProgress.snapTo(0f)
@@ -169,6 +212,25 @@ fun TrendLineChartCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
+                    .pointerInput(chartPoints) {
+                        detectTapGestures { offset ->
+                            if (chartPoints.isEmpty()) return@detectTapGestures
+                            val width = size.width
+                            val stepX = if (chartPoints.size > 1) width / (chartPoints.size - 1) else width / 2
+                            // Find closest point by X coordinate
+                            var closestIndex = 0
+                            var minDst = Float.MAX_VALUE
+                            chartPoints.forEachIndexed { index, _ ->
+                                val ptX = if (chartPoints.size == 1) width / 2 else index * stepX
+                                val dst = abs(offset.x - ptX)
+                                if (dst < minDst) {
+                                    minDst = dst
+                                    closestIndex = index
+                                }
+                            }
+                            selectedPointIndex = if (minDst < 40.dp.toPx() || chartPoints.size <= 7) closestIndex else null
+                        }
+                    }
             ) {
                 Canvas(modifier = Modifier.fillMaxWidth().height(160.dp)) {
                     if (chartPoints.isEmpty()) return@Canvas
@@ -228,31 +290,17 @@ fun TrendLineChartCard(
 
                     // 3. Draw Point Nodes
                     points.forEachIndexed { index, pt ->
+                        val isSelected = selectedPointIndex == index
+                        val radius = if (isSelected) 6.dp.toPx() else 4.dp.toPx()
                         drawCircle(
-                            color = PrimaryPurple,
-                            radius = 4.dp.toPx(),
+                            color = if (isSelected) DarkPurple else PrimaryPurple,
+                            radius = radius,
                             center = pt
                         )
                         drawCircle(
                             color = CardBackground,
-                            radius = 2.dp.toPx(),
+                            radius = radius - 2.dp.toPx(),
                             center = pt
-                        )
-                    }
-
-                    // 4. Highlight Max Node with Value Popup
-                    val maxIndex = chartPoints.indexOfMaxBy { it.netCents }
-                    if (maxIndex in points.indices && animProgress.value > 0.8f) {
-                        val maxPt = points[maxIndex]
-                        drawCircle(
-                            color = DarkPurple,
-                            radius = 6.dp.toPx(),
-                            center = maxPt
-                        )
-                        drawCircle(
-                            color = Color.White,
-                            radius = 3.dp.toPx(),
-                            center = maxPt
                         )
                     }
                 }
@@ -265,7 +313,6 @@ fun TrendLineChartCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     chartPoints.forEachIndexed { index, point ->
-                        // Show subset of labels for Month to prevent clutter
                         val showLabel = when (currentScale) {
                             TimeScale.MONTH -> index % 4 == 0 || index == chartPoints.size - 1
                             else -> true
@@ -296,7 +343,6 @@ private fun calculateTrendData(
 
     return when (scale) {
         TimeScale.WEEK -> {
-            // 7 Days of current week (Mon -> Sun)
             cal.firstDayOfWeek = Calendar.MONDAY
             cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
             cal.set(Calendar.HOUR_OF_DAY, 0)
@@ -321,7 +367,6 @@ private fun calculateTrendData(
         }
 
         TimeScale.MONTH -> {
-            // Days in current month
             cal.set(Calendar.DAY_OF_MONTH, 1)
             cal.set(Calendar.HOUR_OF_DAY, 0)
             cal.set(Calendar.MINUTE, 0)
@@ -347,7 +392,6 @@ private fun calculateTrendData(
         }
 
         TimeScale.YEAR -> {
-            // 12 Months in current year
             cal.set(Calendar.DAY_OF_YEAR, 1)
             cal.set(Calendar.HOUR_OF_DAY, 0)
             cal.set(Calendar.MINUTE, 0)
@@ -370,18 +414,4 @@ private fun calculateTrendData(
             result
         }
     }
-}
-
-private fun <T> List<T>.indexOfMaxBy(selector: (T) -> Long): Int {
-    if (isEmpty()) return -1
-    var maxIndex = 0
-    var maxValue = selector(this[0])
-    for (i in 1 until size) {
-        val v = selector(this[i])
-        if (v > maxValue) {
-            maxValue = v
-            maxIndex = i
-        }
-    }
-    return maxIndex
 }

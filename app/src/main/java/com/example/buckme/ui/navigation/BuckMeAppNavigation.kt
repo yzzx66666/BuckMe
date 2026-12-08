@@ -140,6 +140,8 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
 
         composable("income") {
             IncomeScreen(
+                customCategories = homeUiState.customIncomeCategories,
+                onAddCustomCategory = { cat -> viewModel.addCustomCategory(cat, true) },
                 onNavigateBack = { navController.popBackStack() },
                 onSaveIncome = { cents, category, note, timestamp ->
                     viewModel.addIncome(cents, category, note, timestamp) {
@@ -152,6 +154,8 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
         composable("expense") {
             ExpenseScreen(
                 currentBalanceInCents = homeUiState.balanceInCents,
+                customCategories = homeUiState.customExpenseCategories,
+                onAddCustomCategory = { cat -> viewModel.addCustomCategory(cat, false) },
                 onNavigateBack = { navController.popBackStack() },
                 onSaveExpense = { cents, category, note, timestamp ->
                     viewModel.addExpense(cents, category, note, timestamp) {
@@ -167,6 +171,8 @@ fun BuckMeAppNavigation(viewModel: BuckMeViewModel) {
                 onSaveGoal = { name, targetCents ->
                     viewModel.updateSavingsGoal(name, targetCents) {}
                 },
+                onNavigateToExpense = { navController.navigate("expense") },
+                onNavigateToIncome = { navController.navigate("income") },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

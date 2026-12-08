@@ -66,13 +66,16 @@ import com.example.buckme.utils.AmountFormatter
 @Composable
 fun ExpenseScreen(
     currentBalanceInCents: Long,
+    customCategories: List<String> = emptyList(),
+    onAddCustomCategory: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onSaveExpense: (amountCents: Long, category: String, note: String, timestamp: Long) -> Unit
 ) {
     val context = LocalContext.current
 
-    val categories = remember { listOf("餐饮", "交通", "购物", "娱乐", "学习", "生活", "医疗", "其他") }
-    var selectedCategory by remember { mutableStateOf(categories[0]) }
+    val defaultCategories = remember { listOf("餐饮", "交通", "购物", "娱乐", "学习", "生活", "医疗", "其他") }
+    val allCategories = remember(customCategories) { defaultCategories + customCategories }
+    var selectedCategory by remember(allCategories) { mutableStateOf(allCategories.firstOrNull() ?: "餐饮") }
 
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
@@ -81,6 +84,9 @@ fun ExpenseScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showOverdraftDialog by remember { mutableStateOf(false) }
     var pendingCentsToSave by remember { mutableStateOf(0L) }
+
+    var showAddCategoryDialog by remember { mutableStateOf(false) }
+    var newCategoryInput by remember { mutableStateOf("") }
 
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedTimestamp)
 
@@ -190,7 +196,7 @@ fun ExpenseScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        categories.forEach { cat ->
+                        allCategories.forEach { cat ->
                             val isSelected = cat == selectedCategory
                             Box(
                                 modifier = Modifier
@@ -206,6 +212,22 @@ fun ExpenseScreen(
                                     color = if (isSelected) Color.White else TextPrimary
                                 )
                             }
+                        }
+
+                        // Add Custom Category Button Chip
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(PrimaryPurple.copy(alpha = 0.15f))
+                                .clickable { showAddCategoryDialog = true }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "+ 自定义标签",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryPurple
+                            )
                         }
                     }
                 }
@@ -287,6 +309,53 @@ fun ExpenseScreen(
                     color = Color.White
                 )
             }
+        }
+
+        if (showAddCategoryDialog) {
+            AlertDialog(
+                onDismissRequest = { showAddCategoryDialog = false },
+                title = { Text("新增自定义支出标签", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column {
+                        Text("请输入新的支出类型名称:", fontSize = 14.sp, color = TextSecondary)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = newCategoryInput,
+                            onValueChange = { newCategoryInput = it },
+                            singleLine = true,
+                            placeholder = { Text("例如：数码宠物") },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = PrimaryPurple,
+                                unfocusedBorderColor = LightPurple
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val trimmed = newCategoryInput.trim()
+                            if (trimmed.isNotEmpty()) {
+                                onAddCustomCategory(trimmed)
+                                selectedCategory = trimmed
+                                newCategoryInput = ""
+                                showAddCategoryDialog = false
+                                Toast.makeText(context, "自定义标签添加成功！", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "标签名称不能为空", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
+                        Text("添加", color = PrimaryPurple, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddCategoryDialog = false }) {
+                        Text("取消")
+                    }
+                }
+            )
         }
 
         if (showOverdraftDialog) {

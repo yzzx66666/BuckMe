@@ -10,5 +10,7 @@ data class AccountSettingsEntity(
     val accountName: String = "活期账户",
     val openingBalanceInCents: Long = 10000L, // Initial $100.00
     val currencyCode: String = "$",
-    val playSplashVideo: Boolean = true
+    val playSplashVideo: Boolean = true,
+    val customIncomeCategories: String = "",
+    val customExpenseCategories: String = ""
 )
